@@ -1,0 +1,1 @@
+showvolume=r=50:w=600:h=10:b=2:s=3:m=p:ds=lin:f=0:t=0:v=0:p=1:c='if(gte(VOLUME,-3),0xff4040ff,if(gte(VOLUME,-12),0xff20bdff,0xff55d844))',scale=900:33:flags=neighbor

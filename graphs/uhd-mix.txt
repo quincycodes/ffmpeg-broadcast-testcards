@@ -1,0 +1,1 @@
+${video},${panel}[card];${audio},asplit=2[out1][meter_audio];[meter_audio]${meter}[leds];[card][leds]overlay=x=1200:y=1672,${tags}[out0]

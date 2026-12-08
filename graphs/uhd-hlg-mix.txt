@@ -1,0 +1,17 @@
+${video},${panel},crop=2880:1130:480:708,${graphics}[ui];
+    ${bars_graph},trim=end_frame=1[background];
+    [background][ui]overlay=x=480:y=708:format=yuv420p10,scale=${px_3840}:${px_2160}:flags=lanczos,${repeat_frame}[base];
+    color=c=0x101010:s=920x260:r=4,
+      drawtext=fontfile=font.ttf:textfile=clock.txt:reload=1:fontsize=152:fontcolor=white:x=0:y=0,
+      drawtext=fontfile=font.ttf:textfile=zone.txt:reload=1:fontsize=44:fontcolor=0xB0B0B0:x=0:y=184,
+      ${graphics},scale=${px_920}:${px_260}:flags=lanczos[clock];
+    ${lamp_tile},${graphics},scale=${px_720}:${px_124}:flags=lanczos[lamps];
+    ${ring},${graphics},scale=${px_308}:${px_308}:flags=lanczos[dial];
+    color=c=white:s=32x208:r=${rate},trim=end_frame=1,${graphics},scale=${px_32}:${px_208}:flags=lanczos[cursor];
+    ${audio},asplit=2[out1][meter_audio];
+    [meter_audio]${meter},format=yuv420p,${graphics},scale=${px_1800}:${px_66}:flags=lanczos[leds];
+    [base][clock]overlay=x=${px_608}:y=${px_904}:format=yuv420p10[v1];
+    [v1][lamps]overlay=x=${px_2400}:y=${px_922}:format=yuv420p10[v2];
+    [v2][dial]overlay=x=${px_1766}:y=${px_762}:format=yuv420p10[v3];
+    [v3][cursor]overlay=x='${px_1904}+2*round(${px_640}*sin(PI*round(t*(${rate}))/${nominal}))':y=${px_1328}:format=yuv420p10[v4];
+    [v4][leds]overlay=x=${px_1200}:y=${px_1672}:format=yuv420p10,${tags}[out0]

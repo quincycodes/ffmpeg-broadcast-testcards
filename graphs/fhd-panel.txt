@@ -1,0 +1,4 @@
+drawbox=x=240:y=820:w=1440:h=99:color=0x101010:t=fill,
+    drawtext=fontfile=font.ttf:text='PEAK  /  dBFS':fontsize=20:fontcolor=white:x=285:y=857,
+    drawtext=fontfile=font.ttf:text=L:fontsize=15:fontcolor=white:x=575:y=836,
+    drawtext=fontfile=font.ttf:text=R:fontsize=15:fontcolor=white:x=575:y=854

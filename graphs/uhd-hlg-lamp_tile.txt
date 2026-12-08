@@ -1,0 +1,6 @@
+color=c=0x101010:s=720x124:r=${rate},drawbox=x=0:y=0:w=340:h=124:color=0x555555:t=4,
+    drawbox=x=380:y=0:w=340:h=124:color=0x555555:t=4,
+    drawtext=fontfile=font.ttf:text=L:fontsize=76:fontcolor=white:x=170-tw/2:y=62-th/2,
+    drawtext=fontfile=font.ttf:text=R:fontsize=76:fontcolor=white:x=550-tw/2:y=62-th/2,
+    drawbox=x=0:y=0:w=340:h=124:color=white:t=8:enable='between(mod(n,2*${nominal}),${nominal},${nominal}+${live_frames}-1)',
+    drawbox=x=380:y=0:w=340:h=124:color=white:t=8:enable='lt(mod(n,2*${nominal}),${live_frames})'

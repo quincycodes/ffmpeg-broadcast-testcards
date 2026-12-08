@@ -1,0 +1,1 @@
+,drawbox=x=${tick}:y=1744:w=2:h=12:color=white:t=fill,drawtext=fontfile=font.ttf:text='${db}':fontsize=30:fontcolor=white:x=${tick}-tw/2:y=1760

@@ -1,0 +1,91 @@
+# Broadcast test cards
+
+Generate and check Full HD SDR, UHD SDR and native 10-bit UHD HDR HLG signals using a single Python command on macOS, Linux or Windows. All three profiles are progressive, 16:9, with square pixels and stereo audio at 48 kHz.
+
+## Requirements
+
+- Python 3.9 or later. The program uses only the standard library.
+- Matching FFmpeg, FFplay and FFprobe builds on PATH. The project targets FFmpeg 9.0.x. Playback requires FFplay with audio and video output. Automated checks run without a display or speakers.
+- Enable the lavfi input device and the drawtext, drawbox, movie, rotate, loop, overlay, showvolume, smptehdbars, aevalsrc, scale, extractplanes, colorspace and lutyuv filters in the corresponding binaries.
+- Extract the entire archive before running a command. Keep the graphs and assets folders next to testcard.py. The font and Milan time-zone data are included. HLG uses a private temporary directory with about 25 MB for its reference frame.
+
+## Quick start
+
+From the extracted folder on macOS or Linux:
+
+```sh
+python3 testcard.py fhd live 25
+python3 testcard.py uhd check all
+python3 testcard.py uhd-hlg live retina 60
+```
+
+On Windows, open PowerShell in the extracted folder:
+
+```powershell
+py -3 testcard.py fhd live 25
+py -3 testcard.py uhd check all
+py -3 testcard.py uhd-hlg live retina 60
+```
+
+Press **q** to close playback. Run the launcher with **--help** for syntax. To use the Mac command table with Python, replace each zsh launcher with its matching Python command above and keep the mode, frame rate and level arguments.
+
+## Mac commands
+
+| Mode | Full HD (1920×1080) | UHD (3840×2160) | UHD HDR HLG (3840×2160) | What to look for |
+|---|---|---|---|---|
+| Live card | `zsh testcard-fhd.zsh live 25 ebu` | `zsh testcard-uhd.zsh live 25 ebu` | `zsh testcard-uhd-hlg.zsh live 25 ebu` | The white sweep crosses the yellow marks as the active channel beeps. |
+| Retina preview | `zsh testcard-fhd.zsh live retina 24 ebu` | `zsh testcard-uhd.zsh live retina 24 ebu` | `zsh testcard-uhd-hlg.zsh live retina 24 ebu` | Fullscreen Lanczos preview at 2560×1440 for a 2560×1600 MacBook panel. |
+| Flash card | `zsh testcard-fhd.zsh sync 59.94` | `zsh testcard-uhd.zsh sync 59.94` | `zsh testcard-uhd-hlg.zsh sync 59.94` | One white frame on black with a simultaneous 1 kHz pulse on both channels. |
+| Clean bars | `zsh testcard-fhd.zsh bars 25 ebu` | `zsh testcard-uhd.zsh bars 25 ebu` | `zsh testcard-uhd-hlg.zsh bars 25 ebu` | Unobstructed reference bars with a continuous stereo reference tone. |
+| Single-rate check | `zsh testcard-fhd.zsh check 29.97` | `zsh testcard-uhd.zsh check 29.97` | `zsh testcard-uhd-hlg.zsh check 29.97` | Measured bar values and signal checks in Terminal. |
+| All-rate check | `zsh testcard-fhd.zsh check all` | `zsh testcard-uhd.zsh check all` | `zsh testcard-uhd-hlg.zsh check all` | Results for each frame rate and a final pass/fail summary. |
+
+## Frame rates and levels
+
+Both resolutions support **24, 25, 29.97, 30, 59.94 and 60 fps**. The default is 25. The two fractional rates use 30000/1001 and 60000/1001. Beeps start on video frame boundaries every 30 or 60 frames at those rates (1.001 seconds), and every second at integer rates. The clock shows civil time in Milan, including CET/CEST. The sync events follow elapsed video time.
+
+The optional final argument selects the digital peak level: `ebu` for −18 dBFS or `20` for −20 dBFS. Live defaults to −20 dBFS. Bars, sync and check default to −18 dBFS. FFplay starts at 30% listening volume.
+
+## Reading the live card
+
+- The light and dark ring is a visual design choice for this project. It turns clockwise once every four seconds so a frozen picture is easy to spot. The circle inside the square helps reveal stretching, and the edge marks help reveal cropping.
+- The first 120 ms beep is on the right, the next on the left. The active channel box lights up as the sweep reaches the center.
+- The two LED rows measure the generated stereo sample peaks in 20 ms windows. Green is below −12 dBFS, amber begins at −12 and red begins at −3.
+- Use ordinary live mode on a native-resolution external monitor. Retina mode scales the preview to a fixed size, including when a different display is connected.
+
+## Interpreting the checks
+
+For each SDR frame rate the checker compares the 8-bit Y/Cb/Cr values of the seven main 75% bars and both gray side fields with the FFmpeg pattern reference. It checks flash placement, black and white luma (16 and 235), both audio waveforms, pulse duration and silence between pulses. At 25 fps the flash lasts 40 ms, or 1,920 samples per channel. At fractional rates the audio duration is rounded to the nearest sample.
+
+A successful all-rate run ends with `Summary: 6 passed, 0 failed.` If one rate fails, the script continues with the remaining rates, reports failures and exits with status 1. These measurements cover the generated digital signal. Measuring display/speaker latency or an encoder/decoder chain requires a capture or measurement at that output.
+
+The `ebu` audio profile uses the −18 dBFS alignment level specified in [EBU R 068](https://tech.ebu.ch/publications/r068). The reference to EBU R 037 applies specifically to `sync` mode, which pairs a one-frame white flash with a simultaneous 1 kHz tone of the same duration to check relative audio/video timing. [EBU R 037](https://tech.ebu.ch/publications/r037)
+
+## UHD HDR HLG
+
+Run the following commands from the project folder. Close each preview with **q**.
+
+```zsh
+zsh testcard-uhd-hlg.zsh check all
+zsh testcard-uhd-hlg.zsh bars 59.94 ebu
+zsh testcard-uhd-hlg.zsh sync 25 ebu
+zsh testcard-uhd-hlg.zsh live retina 25 ebu
+```
+
+The source uses progressive 3840×2160, square pixels, planar little-endian 10-bit 4:2:0, BT.2020 primaries, the BT.2020 non-constant-luminance matrix and the ARIB STD-B67 (HLG) transfer characteristic. The clean pattern uses the HLG narrow-range geometry and nonlinear component values from Figure 1 and Tables 1, 2 and 5. It includes 100% and 75% bars, gray steps, a code-value ramp with footroom and headroom, near-black PLUGE fields and BT.709 color patches expressed in the HLG signal. [ITU-R BT.2111-3](https://www.itu.int/rec/R-REC-BT.2111)
+
+Neutral black is Y′ 64, 75% HLG white is 721 and nominal peak white is 940, with Cb and Cr centered at 512. The live overlay uses 75% HLG as its graphics white for text, the ring and the LED scale. The full-field sync flash uses peak white (940) for one frame. These numbers specify signal codes. Display luminance depends on the receiver, its HLG mapping and viewing settings.
+
+At each rate, `check` verifies the generated raster, pixel format, frame rate and color tags, samples both rows of color bars and the other reference patches, checks a complete horizontal line through the ramp, and tests flash timing, stereo audio and silence. A successful `check all` ends with **6 passed, 0 failed**.
+
+FFplay provides an operational preview. On an SDR or unverified display path, use the numerical checks for signal verification. Retina mode scales the preview to 2560×1440. Assessing actual HDR brightness requires an HLG-capable display and a verified HDR playback path.
+
+## Assets and licensing
+
+The original Python code, zsh launchers, graph templates, ring artwork and documentation are distributed under the MIT license in LICENSE. The included IBM Plex Mono Regular font is distributed under the SIL Open Font License. Its copyright notice and license are included in assets/fonts/OFL.txt. [IBM Plex Mono on Google Fonts](https://fonts.google.com/specimen/IBM+Plex+Mono)
+
+The bundled Europe/Rome TZif file comes from the IANA time zone database. It supplies Milan daylight-saving rules on all hosts. Refresh it if local time rules change. [IANA time zone database](https://www.iana.org/time-zones)
+
+## Verification
+
+The Python version passed all 18 profile and frame-rate combinations on Linux with FFmpeg 7.1.5. Short audio and video renders exercised all playback modes, including both live previews. Native Windows and macOS playback tests and physical HDR output measurements are pending.

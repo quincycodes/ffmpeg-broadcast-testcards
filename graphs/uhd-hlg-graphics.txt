@@ -1,0 +1,1 @@
+colorspace=iall=bt709:irange=tv:all=bt2020:range=tv:format=yuv420p10,lutyuv=y='64+0.75*(val-64)':u='512+0.75*(val-512)':v='512+0.75*(val-512)'
