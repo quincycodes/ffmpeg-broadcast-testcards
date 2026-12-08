@@ -4,6 +4,15 @@
 
 Generate and check Full HD SDR, UHD SDR and native 10-bit UHD HDR HLG signals using a single Python command on macOS, Linux or Windows. All three profiles are progressive, 16:9, with square pixels and stereo audio at 48 kHz.
 
+## Video samples
+
+[![Live SDR test card with Milan clock, rotating ring, stereo indicators and sync sweep](assets/live-preview.jpg)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p25.mp4)
+
+Both clips show ten seconds of the live card at 25 fps, starting at 12:00:00 Milan time (CET). Watch the white sweep cross the yellow marks as the 1 kHz beep alternates between the right and left channels. Each MP4 uses H.264 BT.709 SDR video and 48 kHz AAC stereo audio.
+
+- [Download Full HD (1920×1080, 25 fps, 10 s)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p25.mp4)
+- [Download 4K UHD (3840×2160, 25 fps, 10 s)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p25.mp4)
+
 ## Requirements
 
 - Python 3.9 or later. The program uses only the standard library.
