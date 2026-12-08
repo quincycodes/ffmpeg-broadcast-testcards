@@ -1,0 +1,63 @@
+name: Publish tagged release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate tag and package its commit
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Expected a stable version tag such as v1.0.2." >&2
+            exit 1
+          fi
+          commit=$(git rev-parse "refs/tags/$TAG^{commit}")
+          test "$commit" = "$(git rev-parse HEAD)"
+          git merge-base --is-ancestor "$commit" refs/remotes/origin/main || {
+            echo "The tagged commit must belong to main." >&2
+            exit 1
+          }
+          git archive --format=zip --prefix=broadcast-testcards/ -o broadcast-testcards.zip "$commit"
+          unzip -tq broadcast-testcards.zip
+          for path in README.md testcard.py .github/workflows/check-all.yml .github/workflows/release.yml; do
+            unzip -p broadcast-testcards.zip "broadcast-testcards/$path" | cmp - "$path"
+          done
+
+      - name: Publish the verified ZIP
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          asset=broadcast-testcards.zip
+          mkdir verified
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # A rerun may resume after an upload or publication.
+            if ! gh release download "$TAG" --pattern "$asset" --dir verified; then
+              gh release upload "$TAG" "$asset"
+              gh release download "$TAG" --pattern "$asset" --dir verified
+            fi
+          else
+            gh release create "$TAG" "$asset" --verify-tag --draft --generate-notes --title "FFmpeg Broadcast Test Cards $TAG"
+            gh release download "$TAG" --pattern "$asset" --dir verified
+          fi
+          cmp "$asset" "verified/$asset"
+          if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == true ]]; then
+            gh release edit "$TAG" --draft=false
+          fi
