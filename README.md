@@ -21,9 +21,9 @@ The samples show the live card at each supported frame rate, starting at 12:00:0
 
 Integer-rate samples last 10 seconds. At 30000/1001 and 60000/1001 fps, the clips contain 300 and 600 complete frames respectively and last 10.01 seconds.
 
-## Waveform and vectorscope (1.3.0 in development)
+## Waveform and vectorscope (1.3.0)
 
-Project releases follow Semantic Versioning (MAJOR.MINOR.PATCH). This first 1.3.0 increment reads local 1920×1080 limited-range BT.709 files. From the project directory:
+Project releases follow Semantic Versioning (MAJOR.MINOR.PATCH). Scopes accept local limited-range FHD or UHD BT.709 SDR files and UHD 10-bit BT.2020 NCL HLG files. From the project directory:
 
 ```sh
 python3 testcard.py export fhd bars bars.mov --duration 10
@@ -31,7 +31,25 @@ python3 testcard.py scopes bars.mov
 python3 check_scopes.py
 ```
 
-FFplay displays the first video stream without audio. Left: Y′ waveform (horizontal picture position, higher codes at the top). Right: Cb increases to the right, Cr upwards, neutral at the center. The plots use 8-bit signal codes, including for 10-bit ProRes inputs; they do not measure display brightness. Press **q** to close. FFplay needs the waveform and vectorscope filters. The headless check uses FFmpeg to render the same filters and compares the trace positions with seven known SDR bars. UHD, HLG and direct stream inputs are not part of this increment.
+FFplay displays the first video stream without audio. Left: Y′ waveform (horizontal picture position, higher codes at the top). Right: Cb increases to the right, Cr upwards, neutral at the center. SDR plots use 8-bit signal codes, including for 10-bit SDR ProRes. HLG plots use 10-bit codes (0–1023, neutral chroma 512) without BT.709 color targets; they do not measure display brightness. Press **q** to close. FFplay needs the waveform and vectorscope filters. The headless check uses FFmpeg to render the same filters and compares the trace positions with seven known bars. Pass `uhd` or `uhd-hlg` to the check for the matching UHD profile.
+
+### Monitor a live input
+
+To see the traces of a received MPEG-TS stream (not a recording), start the receiver in one terminal and the generator in another:
+
+```sh
+# Receiver
+python3 testcard.py scopes 'udp://127.0.0.1:5000' --profile fhd
+# Sender (second terminal)
+python3 testcard.py stream fhd bars 'udp://127.0.0.1:5000?pkt_size=1316' --duration 10
+```
+
+| Transport | Scope receiver | Sender destination |
+|---|---|---|
+| SRT (10-bit UHD HLG example) | `scopes 'srt://127.0.0.1:9000?mode=listener' --profile uhd-hlg` | `stream uhd-hlg bars 'srt://127.0.0.1:9000?mode=caller&pkt_size=1316'` |
+| RTMP (local publisher) | `scopes 'rtmp://127.0.0.1:1935/live/test' --listen --profile fhd` | `stream fhd bars 'rtmp://127.0.0.1:1935/live/test'` |
+
+Prefix table commands with `python3 testcard.py`. For an existing RTMP playback URL, omit `--listen`. For live inputs, FFplay opens the URL once and the operator selects the signal scale: `fhd` or `uhd` for BT.709 SDR, `uhd-hlg` for 10-bit HLG. This is not an automatic check of the stream's color tags or raster. Use FFplay with the corresponding input protocol enabled. Press **q** to stop monitoring; UDP does not signal end-of-stream when the sender stops.
 
 ## Streaming and local loopback
 
