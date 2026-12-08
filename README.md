@@ -8,10 +8,18 @@ Generate and check Full HD SDR, UHD SDR and native 10-bit UHD HDR HLG signals us
 
 [![Live SDR test card with Milan clock, rotating ring, stereo indicators and sync sweep](assets/live-preview.jpg)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p25.mp4)
 
-Both clips show ten seconds of the live card at 25 fps, starting at 12:00:00 Milan time (CET). Watch the white sweep cross the yellow marks as the 1 kHz beep alternates between the right and left channels. Each MP4 uses H.264 BT.709 SDR video and 48 kHz AAC stereo audio.
+The samples show the live card at each supported frame rate, starting at 12:00:00 Milan time (CET). Watch the white sweep cross the yellow marks as the 1 kHz beep alternates between the right and left channels. Each MP4 uses H.264 BT.709 SDR video and 48 kHz AAC stereo audio.
 
-- [Download Full HD (1920×1080, 25 fps, 10 s)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p25.mp4)
-- [Download 4K UHD (3840×2160, 25 fps, 10 s)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p25.mp4)
+| Frame rate | Full HD (1920×1080) | 4K UHD (3840×2160) |
+|---|---|---|
+| 24 fps | [1080p24 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p24.mp4) | [2160p24 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p24.mp4) |
+| 25 fps | [1080p25 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p25.mp4) | [2160p25 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p25.mp4) |
+| 29.97 fps | [1080p29.97 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p29.97.mp4) | [2160p29.97 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p29.97.mp4) |
+| 30 fps | [1080p30 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p30.mp4) | [2160p30 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p30.mp4) |
+| 59.94 fps | [1080p59.94 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p59.94.mp4) | [2160p59.94 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p59.94.mp4) |
+| 60 fps | [1080p60 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p60.mp4) | [2160p60 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p60.mp4) |
+
+Integer-rate samples last 10 seconds. At 30000/1001 and 60000/1001 fps, the clips contain 300 and 600 complete frames respectively and last 10.01 seconds.
 
 ## Requirements
 
