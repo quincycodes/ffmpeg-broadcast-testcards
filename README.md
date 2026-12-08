@@ -8,7 +8,7 @@ Generate and check Full HD SDR, UHD SDR and native 10-bit UHD HDR HLG signals us
 
 [![Live SDR test card with Milan clock, rotating ring, stereo indicators and sync sweep](assets/live-preview.jpg)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p25.mp4)
 
-The samples show the live card at each supported frame rate, starting at 12:00:00 Milan time (CET). Watch the white sweep cross the yellow marks as the 1 kHz beep alternates between the right and left channels. Each MP4 uses H.264 BT.709 SDR video and 48 kHz AAC stereo audio.
+The samples show the live card at each supported frame rate, starting at 12:00:00 Milan time (CET). Watch the white sweep cross the yellow marks as the 1 kHz beep alternates between the right and left channels. The samples use the `ebu` profile: the source tone has a peak level of −18 dBFS (EBU R 068). To reproduce it, select the profile explicitly, for example `python3 testcard.py fhd live 25 ebu`. Each MP4 uses H.264 BT.709 SDR video and 48 kHz AAC stereo audio.
 
 | Frame rate | Full HD (1920×1080) | 4K UHD (3840×2160) |
 |---|---|---|
