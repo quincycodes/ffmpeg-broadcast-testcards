@@ -76,3 +76,7 @@ jobs:
       - name: Verify local SRT, UDP and RTMP reception
         if: matrix.profile == 'fhd'
         run: python testcard.py loopback all --fps 25
+
+      - name: Verify decoded SDR scope traces
+        if: matrix.profile == 'fhd'
+        run: python check_scopes.py

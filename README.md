@@ -21,6 +21,18 @@ The samples show the live card at each supported frame rate, starting at 12:00:0
 
 Integer-rate samples last 10 seconds. At 30000/1001 and 60000/1001 fps, the clips contain 300 and 600 complete frames respectively and last 10.01 seconds.
 
+## Waveform and vectorscope (1.3.0 in development)
+
+Project releases follow Semantic Versioning (MAJOR.MINOR.PATCH). This first 1.3.0 increment reads local 1920×1080 limited-range BT.709 files. From the project directory:
+
+```sh
+python3 testcard.py export fhd bars bars.mov --duration 10
+python3 testcard.py scopes bars.mov
+python3 check_scopes.py
+```
+
+FFplay displays the first video stream without audio. Left: Y′ waveform (horizontal picture position, higher codes at the top). Right: Cb increases to the right, Cr upwards, neutral at the center. The plots use 8-bit signal codes, including for 10-bit ProRes inputs; they do not measure display brightness. Press **q** to close. FFplay needs the waveform and vectorscope filters. The headless check uses FFmpeg to render the same filters and compares the trace positions with seven known SDR bars. UHD, HLG and direct stream inputs are not part of this increment.
+
 ## Streaming and local loopback
 
 Version 1.2 streams the existing live, sync and bars signals. Run this end-to-end test from the project directory on macOS or Linux (on Windows use `py -3`):
