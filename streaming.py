@@ -161,7 +161,15 @@ def local_test(protocol, profile, fps, rate, work, output, run_rate):
         finally:
             finish(receiver)
             if sender is not None:
-                finish(sender)
+                # Windows package managers may launch FFmpeg through a shim.
+                # Let the bounded sender finish so its child closes the log too.
+                try:
+                    sender.wait(timeout=12)
+                except subprocess.TimeoutExpired:
+                    if os.name == "nt":
+                        subprocess.run(["taskkill", "/PID", str(sender.pid), "/T", "/F"],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    finish(sender)
     inspect_capture(capture, profile, rate)
     if output:
         os.link(capture, output)
