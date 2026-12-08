@@ -88,6 +88,6 @@ The bundled Europe/Rome TZif file comes from the IANA time zone database. It sup
 
 ## Verification
 
-GitHub Actions ran `check all` for FHD SDR, UHD SDR and UHD HDR HLG on macOS, Ubuntu 24.04 and Windows. Each of the nine jobs passed at all six frame rates (24, 25, 29.97, 30, 59.94 and 60 fps), for 54 successful combinations. [View the test results](https://github.com/quincycodes/ffmpeg-broadcast-testcards/actions/runs/47956403466).
+On the `main` branch, GitHub Actions run #8 ran `check all` for FHD SDR, UHD SDR and UHD HDR HLG on macOS, Ubuntu 24.04 and Windows. Each of the nine jobs passed at all six frame rates (24, 25, 29.97, 30, 59.94 and 60 fps), for 54 successful combinations. The run completed without annotations. [View the test results](https://github.com/quincycodes/ffmpeg-broadcast-testcards/actions/runs/47956985907).
 
 These automated checks measure the generated digital signals. Separate short renders exercised all playback modes on Linux with FFmpeg 7.1.5. Interactive playback on macOS and Windows and physical HDR output still require separate testing.
