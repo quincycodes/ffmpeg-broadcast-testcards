@@ -104,9 +104,9 @@ Check `ffmpeg -protocols` for srt, udp and rtmp input/output support. The build 
 
 The loopback checks decoded black/white levels, one-frame flash cadence, video timestamps, raster, color tags, frame rate and stereo audio format. Using the received audio and video timestamps, it looks for a 1 kHz tone in the center of the flash on both channels (−18 dBFS ±2 dB after AAC decoding) and quiet intervals on either side. The test verifies local transport and relative timing; network path latency and display/speaker delay require separate measurements.
 
-### Optional YouTube Live output (development checkout)
+### Optional YouTube Live output (1.5.0)
 
-This preset is available on `main`, not in the v1.4.0 release ZIP. For the 1080p30 SDR test card, use the RTMPS server URL and stream key from YouTube Studio. In zsh, from the project directory:
+For the 1080p30 SDR test card, use the RTMPS server URL and stream key from YouTube Studio. In zsh, from the project directory:
 
 ```zsh
 read -r 'yt_server?YouTube RTMPS server URL: '
@@ -234,3 +234,8 @@ The bundled Europe/Rome TZif file comes from the IANA time zone database. It sup
 On the `main` branch, GitHub Actions run #8 ran `check all` for FHD SDR, UHD SDR and UHD HDR HLG on macOS, Ubuntu 24.04 and Windows. Each of the nine jobs passed at all six frame rates (24, 25, 29.97, 30, 59.94 and 60 fps), for 54 successful combinations. The run completed without annotations. [View the test results](https://github.com/quincycodes/ffmpeg-broadcast-testcards/actions/runs/47956985907).
 
 These automated checks measure the generated digital signals. Separate short renders exercised all playback modes on Linux with FFmpeg 7.1.5. Interactive playback on macOS and Windows and physical HDR output still require separate testing.
+
+## Roadmap
+
+- **1.6.0 (planned):** DeckLink SDI output, followed by return capture and loopback latency measurement on documented hardware.
+- **2.0.0 (planned):** shared generator and analyzer profiles with measured values, expected values, tolerances and results.
