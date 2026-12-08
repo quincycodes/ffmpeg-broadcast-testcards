@@ -21,6 +21,21 @@ The samples show the live card at each supported frame rate, starting at 12:00:0
 
 Integer-rate samples last 10 seconds. At 30000/1001 and 60000/1001 fps, the clips contain 300 and 600 complete frames respectively and last 10.01 seconds.
 
+## Measure audio/video offset (1.4.0)
+
+Use a recording of the **sync** signal with at least three seconds of flashes and tone bursts, not a live card or continuous bars:
+
+```sh
+python3 testcard.py export fhd sync flash.mov --duration 4
+python3 testcard.py av-offset flash.mov
+python3 testcard.py loopback udp --save received-sync
+python3 testcard.py av-offset received-sync/udp.mkv
+```
+
+The analyzer examines up to about five seconds from the first video and 48 kHz stereo audio streams. It detects single-frame white flashes on black and one-frame 1 kHz bursts independently, compares their presentation times, and reports the median offset in milliseconds and video frames. Positive means audio lags video; negative means audio leads. Within 2 ms it reports alignment. A nonzero measured delay is a valid result, not a command failure. Missing, ambiguous or inconsistent event pairs return a nonzero status.
+
+Flashes repeat about once per second: this measures **relative phase**, assuming the actual offset is less than half the repeat period. A whole-period delay is indistinguishable from alignment. This does not measure end-to-end transport latency or physical display/speaker delay.
+
 ## Waveform and vectorscope (1.3.0)
 
 Project releases follow Semantic Versioning (MAJOR.MINOR.PATCH). Scopes accept local limited-range FHD or UHD BT.709 SDR files and UHD 10-bit BT.2020 NCL HLG files. From the project directory:

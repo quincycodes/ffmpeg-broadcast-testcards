@@ -83,3 +83,7 @@ jobs:
       - name: Monitor live scopes on loopback
         if: runner.os == 'Linux' && matrix.profile == 'fhd'
         run: python check_live_scopes.py
+
+      - name: Measure known sync offsets
+        if: matrix.profile == 'fhd'
+        run: python check_av_offset.py

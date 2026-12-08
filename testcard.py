@@ -151,6 +151,9 @@ def run_rate(profile, mode, fps, level, retina, work, export=None, stream=None):
 
 
 def main():
+    if sys.argv[1:2] == ["av-offset"]:
+        from av_offset import offset_command
+        return offset_command(sys.argv[2:])
     if sys.argv[1:2] == ["scopes"]:
         from scopes import scopes_command
         return scopes_command(sys.argv[2:])
@@ -160,7 +163,7 @@ def main():
     if sys.argv[1:2] in (["export"], ["check-file"]):
         from media_files import file_command
         return file_command(sys.argv[1:], PROFILES, RATES, run_rate)
-    parser = argparse.ArgumentParser(description=__doc__, epilog="See scopes, export, check-file, stream or loopback --help for additional commands.", usage=
+    parser = argparse.ArgumentParser(description=__doc__, epilog="See av-offset, scopes, export, check-file, stream or loopback --help for additional commands.", usage=
         "%(prog)s {fhd,uhd,uhd-hlg} {live [retina],bars,sync,check} [FPS|all] [ebu|20]")
     parser.add_argument("profile", choices=PROFILES)
     parser.add_argument("mode", choices=("live", "bars", "sync", "check"))
