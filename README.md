@@ -167,6 +167,8 @@ The bundled Europe/Rome TZif file comes from the IANA time zone database. It sup
 
 ## Verification
 
+**Version 1.2.0 — macOS loopback.** All three local transport tests (SRT, UDP and RTMP) passed on a MacBook Pro M2 at 1920×1080 SDR, 25 fps. The tests used the received MKV recordings to verify the flash cadence and stereo tone alignment. The SRT test used Homebrew’s `ffmpeg-full` build.
+
 On the `main` branch, GitHub Actions run #8 ran `check all` for FHD SDR, UHD SDR and UHD HDR HLG on macOS, Ubuntu 24.04 and Windows. Each of the nine jobs passed at all six frame rates (24, 25, 29.97, 30, 59.94 and 60 fps), for 54 successful combinations. The run completed without annotations. [View the test results](https://github.com/quincycodes/ffmpeg-broadcast-testcards/actions/runs/47956985907).
 
 These automated checks measure the generated digital signals. Separate short renders exercised all playback modes on Linux with FFmpeg 7.1.5. Interactive playback on macOS and Windows and physical HDR output still require separate testing.
