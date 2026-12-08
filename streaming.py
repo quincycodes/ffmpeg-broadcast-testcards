@@ -16,29 +16,37 @@ from urllib.parse import urlsplit
 PROTOCOLS = ("srt", "udp", "rtmp")
 
 
-def encoder_command(graph, rate, hdr, url, duration):
+def encoder_command(graph, rate, hdr, url, duration, youtube=False):
     protocol = urlsplit(url).scheme
     primaries, transfer, matrix = (("bt2020", "arib-std-b67", "bt2020nc") if hdr else
                                     ("bt709", "bt709", "bt709"))
+    if youtube:
+        video = ["-preset", "veryfast", "-profile:v", "high", "-b:v", "6800k",
+                 "-minrate", "6800k", "-maxrate", "6800k", "-bufsize", "6800k",
+                 "-x264-params", "nal-hrd=cbr", "-g", "60", "-bf", "2", "-refs", "1"]
+    else:
+        video = ["-preset", "ultrafast", "-tune", "zerolatency", "-crf", "18",
+                 "-g", str(round(Fraction(rate))), "-bf", "0"]
     options = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-re",
                "-f", "lavfi", "-i", graph, "-map", "0:v", "-map", "0:a",
-               "-c:v", "libx264", "-threads:v", "4", "-preset", "ultrafast", "-tune", "zerolatency",
-               "-pix_fmt", "yuv420p10le" if hdr else "yuv420p", "-crf", "18",
-               "-g", str(round(Fraction(rate))), "-sc_threshold", "0", "-bf", "0",
+               "-c:v", "libx264", "-threads:v", "4", *video,
+               "-pix_fmt", "yuv420p10le" if hdr else "yuv420p", "-sc_threshold", "0",
                "-color_range", "tv", "-color_primaries", primaries, "-color_trc", transfer,
-               "-colorspace", matrix, "-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
+               "-colorspace", matrix, "-c:a", "aac", "-b:a", "128k" if youtube else "192k", "-ar", "48000"]
     if duration is not None:
         options += ["-t", str(duration)]
-    if protocol == "rtmp":
+    if protocol == "rtmps":
+        options += ["-tls_verify", "1"]
+    if protocol in ("rtmp", "rtmps"):
         options += ["-f", "flv", "-flvflags", "no_duration_filesize"]
     else:
         options += ["-f", "mpegts", "-muxdelay", "0"]
     return options + [url]
 
 
-def transmit(graph, rate, hdr, work, url, duration):
+def transmit(graph, rate, hdr, work, url, duration, youtube=False):
     protocol = urlsplit(url).scheme
-    result = subprocess.run(encoder_command(graph, rate, hdr, url, duration), cwd=work)
+    result = subprocess.run(encoder_command(graph, rate, hdr, url, duration, youtube), cwd=work)
     if result.returncode:
         raise RuntimeError(f"FFmpeg {protocol.upper()} transmitter exited with status {result.returncode}.")
 
@@ -187,6 +195,8 @@ def stream_command(argv, profiles, rates, run_rate):
         parser.add_argument("profile",choices=profiles)
         parser.add_argument("mode",choices=("sync","live","bars"))
         parser.add_argument("url")
+        parser.add_argument("--youtube", action="store_true",
+                            help="1080p30 SDR RTMP(S): 6800 kb/s CBR and two-second GOP")
         parser.add_argument("--level",choices=("ebu","20"),default="ebu")
         parser.add_argument("--duration",type=float,help="Seconds; omit to stream until interrupted")
     parser.add_argument("--fps",choices=rates,default="25")
@@ -194,9 +204,12 @@ def stream_command(argv, profiles, rates, run_rate):
     try:
         protocols = PROTOCOLS if local and args.protocol=="all" else (
             (args.protocol,) if local else (urlsplit(args.url).scheme,))
-        if any(p not in PROTOCOLS for p in protocols) or (not local and not urlsplit(args.url).hostname):
-            parser.error("Use an srt://, udp:// or rtmp:// destination with a hostname.")
-        if args.profile == "uhd-hlg" and "rtmp" in protocols:
+        if any(p not in (*PROTOCOLS, "rtmps") for p in protocols) or (not local and not urlsplit(args.url).hostname):
+            parser.error("Use an srt://, udp://, rtmp:// or rtmps:// destination with a hostname.")
+        if not local and args.youtube and (args.profile != "fhd" or args.fps != "30"
+                                          or protocols[0] not in ("rtmp", "rtmps")):
+            parser.error("--youtube requires fhd, --fps 30 and an RTMP or RTMPS destination.")
+        if args.profile == "uhd-hlg" and any(p in ("rtmp", "rtmps") for p in protocols):
             parser.error("The RTMP profile supports SDR. Use SRT or UDP for HLG.")
         if not local and args.duration is not None and not (math.isfinite(args.duration) and args.duration>0):
             parser.error("Duration must be a positive finite number.")
@@ -217,7 +230,7 @@ def stream_command(argv, profiles, rates, run_rate):
                         failures += 1
                 else:
                     run_rate(args.profile,args.mode,args.fps,18 if args.level=="ebu" else 20,
-                             False,work,stream=lambda g,r,h,w: transmit(g,r,h,w,args.url,args.duration))
+                             False,work,stream=lambda g,r,h,w: transmit(g,r,h,w,args.url,args.duration,args.youtube))
         return int(bool(failures))
     except (OSError,ValueError,RuntimeError,subprocess.CalledProcessError) as error:
         print(f"FAIL: {error}",file=sys.stderr)

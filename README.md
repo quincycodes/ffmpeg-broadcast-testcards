@@ -91,7 +91,7 @@ For manual streaming, start your receiving application or RTMP ingest server fir
 |---|---|---|
 | SRT | MPEG-TS, H.264 and AAC stereo; SDR or 10-bit HLG | SRT listener |
 | UDP | MPEG-TS, H.264 and AAC stereo; SDR or 10-bit HLG | UDP input |
-| RTMP | FLV, H.264 8-bit SDR and AAC stereo | RTMP ingest; loopback uses FFmpeg listen mode |
+| RTMP / RTMPS output | FLV, H.264 8-bit SDR and AAC stereo | RTMP or TLS-enabled RTMPS ingest; the built-in loopback uses plain RTMP |
 
 On macOS, if the active FFmpeg build reports “Protocol not found” for SRT, Homebrew provides an alternative build with libsrt. Select it for the current terminal session:
 
@@ -103,6 +103,21 @@ export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"
 Check `ffmpeg -protocols` for srt, udp and rtmp input/output support. The build needs libx264, AAC, the matching muxers/demuxers and libsrt for SRT. HLG requires 10-bit x264 encoding. Use a computer fast enough to encode the selected raster and frame rate in real time.
 
 The loopback checks decoded black/white levels, one-frame flash cadence, video timestamps, raster, color tags, frame rate and stereo audio format. Using the received audio and video timestamps, it looks for a 1 kHz tone in the center of the flash on both channels (−18 dBFS ±2 dB after AAC decoding) and quiet intervals on either side. The test verifies local transport and relative timing; network path latency and display/speaker delay require separate measurements.
+
+### Optional YouTube Live output (development checkout)
+
+This preset is available on `main`, not in the v1.4.0 release ZIP. For the 1080p30 SDR test card, use the RTMPS server URL and stream key from YouTube Studio. In zsh, from the project directory:
+
+```zsh
+read -r 'yt_server?YouTube RTMPS server URL: '
+read -rs 'yt_key?Stream key (hidden): '; echo
+python3 testcard.py stream fhd live "${yt_server%/}/${yt_key}" --fps 30 --youtube
+unset yt_server yt_key
+```
+
+The optional preset uses H.264 High, 6800 kb/s video with x264 CBR filler, a one-second VBV buffer, a two-second GOP, two B-frames and one reference frame. Audio is AAC stereo at 128 kb/s; the project keeps its native 48 kHz. The bitrate is the recommendation shown by Studio for the tested stream, not a universal YouTube bitrate. Hidden input keeps the literal key out of shell history; the destination still appears in local process arguments and may appear in FFmpeg errors.
+
+Without `--youtube`, the existing CRF settings remain unchanged. RTMPS requires a TLS-capable FFmpeg build. Run `python3 check_youtube.py` for a 125-second RTMP loopback test without YouTube credentials. See [Jan Ozer on bitrate control](https://streaminglearningcenter.com/encoding/how-to-choose-your-bitrate-control-technique.html) and [YouTube encoder settings](https://support.google.com/youtube/answer/2853702).
 
 ## Export MOV and MXF
 
@@ -211,6 +226,8 @@ The original Python code, zsh launchers, graph templates, ring artwork and docum
 The bundled Europe/Rome TZif file comes from the IANA time zone database. It supplies Milan daylight-saving rules on all hosts. Refresh it if local time rules change. [IANA time zone database](https://www.iana.org/time-zones)
 
 ## Verification
+
+**YouTube Live — manual ingest test, 9 December 2026.** With the optional preset at 1920×1080p30 (16:9), BT.709 SDR and 48 kHz stereo, the operator reported smooth playback and “Excellent” stream health after more than five minutes, with no repeat of the earlier low-bitrate warning. In a separate local RTMP test with static bars, the receiver measured 6800.5 kb/s of video payload (rounded) in each of twelve consecutive ten-second windows, with a keyframe every two seconds. This bitrate was measured at the local receiver, not by YouTube.
 
 **Version 1.2.0 — macOS loopback.** All three local transport tests (SRT, UDP and RTMP) passed on a MacBook Pro M2 at 1920×1080 SDR, 25 fps. The tests used the received MKV recordings to verify the flash cadence and stereo tone alignment. The SRT test used Homebrew’s `ffmpeg-full` build.
 
