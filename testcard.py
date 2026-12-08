@@ -63,7 +63,7 @@ def clock_loop(work, zone, stop):
         update_clock(work, zone)
 
 
-def run_rate(profile, mode, fps, level, retina, work):
+def run_rate(profile, mode, fps, level, retina, work, export=None):
     rate = RATES[fps]
     nominal = round(float(fps))
     period = 48048 if "/" in rate else 48000
@@ -114,8 +114,18 @@ def run_rate(profile, mode, fps, level, retina, work):
         graph = live_graph(profile, dict(rate=rate, fps=fps, level=level, nominal=nominal,
                            live_frames=math.ceil(5760*nominal/period), audio=audio,
                            bars_graph=bars_graph, bars=bars, tags=tags), retina)
-        clock = Thread(target=clock_loop, args=(work, zone, stop), daemon=True)
-        clock.start()
+        if export:
+            start = datetime.now(zone)
+            offset = start.hour * 3600 + start.minute * 60 + start.second
+            graph = graph.replace("textfile=clock.txt:reload=1",
+                                  rf"text='%{{pts\:gmtime\:{offset}\:%T}}'")
+        else:
+            clock = Thread(target=clock_loop, args=(work, zone, stop), daemon=True)
+            clock.start()
+    if export:
+        from media_files import write_file
+        write_file(graph, rate, hdr, work, *export)
+        return
     display = ["-fs"] if retina else ["-x", "960", "-y", "540"]
     if hdr:
         display += ["-vf", "format=yuv420p10le," + tags]
@@ -133,7 +143,10 @@ def run_rate(profile, mode, fps, level, retina, work):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, usage=
+    if sys.argv[1:2] in (["export"], ["check-file"]):
+        from media_files import file_command
+        return file_command(sys.argv[1:], PROFILES, RATES, run_rate)
+    parser = argparse.ArgumentParser(description=__doc__, epilog="Use export --help or check-file --help for file operations.", usage=
         "%(prog)s {fhd,uhd,uhd-hlg} {live [retina],bars,sync,check} [FPS|all] [ebu|20]")
     parser.add_argument("profile", choices=PROFILES)
     parser.add_argument("mode", choices=("live", "bars", "sync", "check"))

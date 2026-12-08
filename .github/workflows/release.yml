@@ -1,6 +1,7 @@
 name: Publish tagged release
 
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 
@@ -9,6 +10,7 @@ permissions:
 
 jobs:
   release:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

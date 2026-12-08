@@ -50,3 +50,19 @@ jobs:
 
       - name: Check all six frame rates
         run: python testcard.py ${{ matrix.profile }} check all
+
+      - name: Verify decoded sync files
+        shell: python
+        run: |
+          import os
+          import subprocess
+          import sys
+          import tempfile
+          from pathlib import Path
+          with tempfile.TemporaryDirectory() as work:
+              profile = "${{ matrix.profile }}"
+              for ext in ("mov", "mxf"):
+                  path = str(Path(work) / ("flash." + ext))
+                  subprocess.run([sys.executable, "testcard.py", "export", profile, "sync", path,
+                                  "--fps", "29.97", "--duration", "1.1"], check=True)
+                  subprocess.run([sys.executable, "testcard.py", "check-file", "sync", path], check=True)

@@ -21,6 +21,28 @@ The samples show the live card at each supported frame rate, starting at 12:00:0
 
 Integer-rate samples last 10 seconds. At 30000/1001 and 60000/1001 fps, the clips contain 300 and 600 complete frames respectively and last 10.01 seconds.
 
+## Export MOV and MXF
+
+Version 1.1 adds file export and decoded-file checks for all three profiles, all six frame rates and the `live`, `bars` and `sync` signals. From the extracted folder:
+
+```sh
+python3 testcard.py export fhd sync flash.mov --fps 25 --duration 10
+python3 testcard.py check-file sync flash.mov
+python3 testcard.py export uhd-hlg bars hlg-bars.mxf --fps 59.94 --duration 5
+python3 testcard.py check-file bars hlg-bars.mxf
+```
+
+On Windows use `py -3` in place of `python3`. Both file commands default to the EBU alignment level (−18 dBFS peak). Pass `--level 20` to both commands for −20 dBFS. The destination directory must exist and support hard links. Export requires a new filename.
+
+| Extension | Video encoding | Audio |
+|---|---|---|
+| `.mov` | Apple ProRes 422 (standard profile, FFmpeg `prores_ks`), progressive 10-bit 4:2:2 | One interleaved stereo track, L/R, 48 kHz, 24-bit PCM |
+| `.mxf` | MXF OP1a, all-intra H.264 (10-bit 4:2:2 `libx264`, CRF 10) | One interleaved stereo track, L/R, 48 kHz, 24-bit PCM |
+
+These are project export profiles. Check the recipient's delivery specification for codec, bit rate and audio track layout. Install an FFmpeg build with the encoder for the selected container. SDR uses BT.709 and HLG uses BT.2020 NCL / ARIB STD-B67. The requested duration is rounded to a whole video frame (minimum one). Exported live clocks start at Milan civil time and advance with video timestamps.
+
+`check-file` expects a project-format signal beginning at frame zero. It checks stream format, color tags, video timestamps and the first three nominal seconds (or the available shorter interval). For sync it checks the observed flash sequence and both PCM waveforms sample by sample. For bars and live it samples the centers of the seven main bars in the first frame and checks the continuous or alternating tone. The picture tolerance is four 10-bit code values. A successful check exits with status zero. Full-duration analysis, arbitrary capture offsets and physical output measurements are outside this check.
+
 ## Requirements
 
 - Python 3.9 or later. The program uses only the standard library.
