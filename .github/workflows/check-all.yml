@@ -66,3 +66,7 @@ jobs:
                   subprocess.run([sys.executable, "testcard.py", "export", profile, "sync", path,
                                   "--fps", "29.97", "--duration", "1.1"], check=True)
                   subprocess.run([sys.executable, "testcard.py", "check-file", "sync", path], check=True)
+
+      - name: Verify local SRT, UDP and RTMP reception
+        if: matrix.profile == 'fhd'
+        run: python testcard.py loopback all --fps 25
