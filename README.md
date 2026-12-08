@@ -1,5 +1,7 @@
 # Broadcast test cards
 
+[![Broadcast signal checks on main](https://github.com/quincycodes/ffmpeg-broadcast-testcards/actions/workflows/check-all.yml/badge.svg?branch=main)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/actions/workflows/check-all.yml?query=branch%3Amain) · [Download the latest release (ZIP)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/latest/download/broadcast-testcards.zip)
+
 Generate and check Full HD SDR, UHD SDR and native 10-bit UHD HDR HLG signals using a single Python command on macOS, Linux or Windows. All three profiles are progressive, 16:9, with square pixels and stereo audio at 48 kHz.
 
 ## Requirements
