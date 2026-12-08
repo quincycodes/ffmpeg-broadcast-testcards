@@ -63,7 +63,7 @@ def clock_loop(work, zone, stop):
         update_clock(work, zone)
 
 
-def run_rate(profile, mode, fps, level, retina, work, export=None):
+def run_rate(profile, mode, fps, level, retina, work, export=None, stream=None):
     rate = RATES[fps]
     nominal = round(float(fps))
     period = 48048 if "/" in rate else 48000
@@ -126,6 +126,14 @@ def run_rate(profile, mode, fps, level, retina, work, export=None):
         from media_files import write_file
         write_file(graph, rate, hdr, work, *export)
         return
+    if stream:
+        try:
+            stream(graph, rate, hdr, work)
+        finally:
+            stop.set()
+            if clock:
+                clock.join()
+        return
     display = ["-fs"] if retina else ["-x", "960", "-y", "540"]
     if hdr:
         display += ["-vf", "format=yuv420p10le," + tags]
@@ -143,10 +151,13 @@ def run_rate(profile, mode, fps, level, retina, work, export=None):
 
 
 def main():
+    if sys.argv[1:2] in (["stream"], ["loopback"]):
+        from streaming import stream_command
+        return stream_command(sys.argv[1:], PROFILES, RATES, run_rate)
     if sys.argv[1:2] in (["export"], ["check-file"]):
         from media_files import file_command
         return file_command(sys.argv[1:], PROFILES, RATES, run_rate)
-    parser = argparse.ArgumentParser(description=__doc__, epilog="Use export --help or check-file --help for file operations.", usage=
+    parser = argparse.ArgumentParser(description=__doc__, epilog="See export, check-file, stream or loopback --help for additional commands.", usage=
         "%(prog)s {fhd,uhd,uhd-hlg} {live [retina],bars,sync,check} [FPS|all] [ebu|20]")
     parser.add_argument("profile", choices=PROFILES)
     parser.add_argument("mode", choices=("live", "bars", "sync", "check"))

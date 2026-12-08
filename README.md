@@ -21,6 +21,44 @@ The samples show the live card at each supported frame rate, starting at 12:00:0
 
 Integer-rate samples last 10 seconds. At 30000/1001 and 60000/1001 fps, the clips contain 300 and 600 complete frames respectively and last 10.01 seconds.
 
+## Streaming and local loopback
+
+Version 1.2 streams the existing live, sync and bars signals. Run this end-to-end test from the project directory on macOS or Linux (on Windows use `py -3`):
+
+```sh
+python3 testcard.py loopback all --save received-signals
+ffplay received-signals/srt.mkv
+```
+
+The test starts a receiver on 127.0.0.1 and a temporary port, sends the sync card over each protocol and analyzes about 3.6 seconds of received media. Each protocol prints PASS or FAIL. A failure returns a nonzero exit status. Use a new directory for each saved run, or omit `--save` for temporary captures. The saved files contain the received H.264 and AAC streams. No external server or streaming account is required for loopback.
+
+```sh
+python3 testcard.py loopback udp --fps 59.94
+python3 testcard.py loopback srt --profile uhd-hlg --fps 25
+python3 testcard.py stream fhd live 'srt://127.0.0.1:9000?mode=caller&pkt_size=1316' --fps 25
+python3 testcard.py stream uhd bars 'udp://127.0.0.1:5000?pkt_size=1316' --fps 30
+python3 testcard.py stream fhd sync 'rtmp://127.0.0.1:1935/live/test' --duration 10
+```
+
+For manual streaming, start your receiving application or RTMP ingest server first. Replace the example host, port and path with your destination. Stop an open-ended stream with Ctrl+C. The default alignment level is −18 dBFS; `--level 20` selects −20 dBFS. All six project frame rates are available.
+
+| Transport | Container and signal | Receiver |
+|---|---|---|
+| SRT | MPEG-TS, H.264 and AAC stereo; SDR or 10-bit HLG | SRT listener |
+| UDP | MPEG-TS, H.264 and AAC stereo; SDR or 10-bit HLG | UDP input |
+| RTMP | FLV, H.264 8-bit SDR and AAC stereo | RTMP ingest; loopback uses FFmpeg listen mode |
+
+On macOS, if the active FFmpeg build reports “Protocol not found” for SRT, Homebrew provides an alternative build with libsrt. Select it for the current terminal session:
+
+```sh
+brew install ffmpeg-full
+export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"
+```
+
+Check `ffmpeg -protocols` for srt, udp and rtmp input/output support. The build needs libx264, AAC, the matching muxers/demuxers and libsrt for SRT. HLG requires 10-bit x264 encoding. Use a computer fast enough to encode the selected raster and frame rate in real time.
+
+The loopback checks decoded black/white levels, one-frame flash cadence, video timestamps, raster, color tags, frame rate and stereo audio format. Using the received audio and video timestamps, it looks for a 1 kHz tone in the center of the flash on both channels (−18 dBFS ±2 dB after AAC decoding) and quiet intervals on either side. The test verifies local transport and relative timing; network path latency and display/speaker delay require separate measurements.
+
 ## Export MOV and MXF
 
 Version 1.1 adds file export and decoded-file checks for all three profiles, all six frame rates and the `live`, `bars` and `sync` signals. From the extracted folder:
