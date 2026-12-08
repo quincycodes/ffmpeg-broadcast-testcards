@@ -57,17 +57,20 @@ def inspect_capture(path, profile, rate):
     raster = (1920, 1080) if profile == "fhd" else (3840, 2160)
     hdr = profile == "uhd-hlg"
     expected_color = ("bt2020", "arib-std-b67", "bt2020nc") if hdr else ("bt709",)*3
-    if ((video["width"], video["height"]) != raster or Fraction(video["r_frame_rate"]) != rate
+    if ((video["width"], video["height"]) != raster or abs(Fraction(video["r_frame_rate"])-rate) > Fraction(1,100)
             or video["codec_name"] != "h264" or video["pix_fmt"] != ("yuv420p10le" if hdr else "yuv420p")
             or tuple(video.get(k) for k in ("color_primaries","color_transfer","color_space")) != expected_color
             or (audio["codec_name"], audio["channels"], audio["sample_rate"]) != ("aac", 2, "48000")):
-        raise ValueError("Unexpected received video or audio format.")
+        raise ValueError(f"Unexpected format: {video.get('r_frame_rate')} fps, {video.get('pix_fmt')}, {audio.get('codec_name')}.")
     times = [float(f["best_effort_timestamp_time"]) for f in probe("-select_streams", "v:0",
              "-show_frames", "-show_entries", "frame=best_effort_timestamp_time")["frames"]]
     pixels = decode("-map", "0:v:0", "-vf", "crop=2:2:0:0,extractplanes=y,format=gray",
                     "-fps_mode", "passthrough", "-f", "rawvideo")[::4]
     if len(pixels) != len(times) or any(min(abs(y-16),abs(y-235)) > 5 for y in pixels):
         raise ValueError("Received frame count or black/white levels are incorrect.")
+    # Matroska stores millisecond timestamps and may approximate the nominal rate.
+    if any(abs(t-times[0]-i/float(rate)) > 0.002 for i,t in enumerate(times)):
+        raise ValueError("Received frame cadence differs from the requested rate.")
     if any(abs(b-a-1/float(rate)) > 0.002 for a,b in zip(times,times[1:])):
         raise ValueError("Received video timestamps are discontinuous.")
     flashes = [i for i,y in enumerate(pixels) if y > 200]
@@ -143,6 +146,12 @@ def local_test(protocol, profile, fps, rate, work, output, run_rate):
             deadline = time.monotonic()+60
             while receiver.poll() is None and time.monotonic()<deadline:
                 if sender.poll() not in (0,None):
+                    # Closing a completed receiver can raise EPIPE in the transmitter
+                    # while the receiver is still finalizing the Matroska trailer.
+                    try:
+                        receiver.wait(timeout=3)
+                    except subprocess.TimeoutExpired:
+                        pass
                     break
                 time.sleep(0.1)
             if receiver.poll() != 0:
