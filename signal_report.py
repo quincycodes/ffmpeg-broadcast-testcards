@@ -1,9 +1,11 @@
 """Report metadata and measured A/V offset for a recorded project test signal."""
 import argparse
+import array
 from fractions import Fraction
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 from av_offset import measure
 from media_files import probe, sample_bars
@@ -39,12 +41,32 @@ def report_command(argv, profiles, rates, command="report-sync"):
                 ("sample_aspect_ratio", video.get("sample_aspect_ratio"), "1:1"),
                 ("display_aspect_ratio", video.get("display_aspect_ratio"), "16:9"),
                 ("field_order", video.get("field_order"), "progressive"),
-                ("color_range", video.get("color_range"), "tv"),
                 ("color_primaries_transfer_matrix", [video.get(k) for k in
                  ("color_primaries", "color_transfer", "color_space")], color),
                 ("audio_sample_rate_hz", audio.get("sample_rate"), "48000"),
                 ("audio_channels", audio.get("channels"), 2)):
             record(name, measured, expected, "exact", measured == expected)
+        declared_range = video.get("color_range")
+        provenance["declared_color_range"] = declared_range
+        range_unreported = declared_range in (None, "unknown", "unspecified")
+        if not range_unreported:
+            record("color_range", declared_range, "tv", "exact", declared_range == "tv")
+        # No range flag in some MOV/codec combinations. Never invent a tag:
+        # bar code checks below already test the sampled levels; for sync sample
+        # black and flash luma directly rather than converting to full-range gray.
+        elif command == "report-sync":
+            raw = subprocess.check_output([
+                "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(path),
+                "-map", "0:v:0", "-an", "-t", "2", "-vf", "crop=2:2:0:0,format=yuv422p10le,extractplanes=y",
+                "-fps_mode", "passthrough", "-pix_fmt", "gray10le", "-f", "rawvideo", "pipe:1"])
+            codes = array.array("H", raw)
+            if sys.byteorder != "little":
+                codes.byteswap()
+            if not codes:
+                raise ValueError("No decoded sync luma samples.")
+            levels = [min(codes), max(codes)]
+            record("sampled_sync_black_white_codes", levels, [64, 940], 4,
+                   abs(levels[0]-64) <= 4 and abs(levels[1]-940) <= 4)
         if args.profile == "uhd-hlg":
             fmt = video.get("pix_fmt")
             depth_ok = fmt in ("yuv420p10le", "yuv422p10le", "yuv444p10le")
