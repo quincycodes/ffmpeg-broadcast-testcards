@@ -1,4 +1,4 @@
-"""Report metadata and measured A/V offset for a recorded project sync signal."""
+"""Report metadata and measured A/V offset for a recorded project test signal."""
 import argparse
 from fractions import Fraction
 import json
@@ -6,18 +6,18 @@ from pathlib import Path
 import subprocess
 
 from av_offset import measure
-from media_files import probe
+from media_files import probe, sample_bars
 
 
-def report_command(argv, profiles, rates):
-    parser = argparse.ArgumentParser(prog="testcard.py report-sync", description=__doc__)
+def report_command(argv, profiles, rates, command="report-sync"):
+    parser = argparse.ArgumentParser(prog=f"testcard.py {command}", description=__doc__)
     parser.add_argument("profile", choices=profiles, help="Expected source profile")
     parser.add_argument("file", type=Path)
     parser.add_argument("--fps", choices=rates, default="25", help="Expected rate (default: 25)")
     args = parser.parse_args(argv)
     path = args.file.resolve()
     checks = []
-    provenance = {"analyzer": "report-sync", "analyzer_version": "1.0.0"}
+    provenance = {"analyzer": command, "analyzer_version": "1.0.0"}
     evidence = {}
 
     def record(name, measured, expected, tolerance, passed):
@@ -47,10 +47,21 @@ def report_command(argv, profiles, rates):
         except (ValueError, ZeroDivisionError):
             rate_ok = False
         record("nominal_frame_rate_fps", rate, rates[args.fps], 0.01, rate_ok)
-        offset, _ = measure(path, streams, evidence)
-        evidence["median_offset_ms"] = offset * 1000
-        worst = evidence["worst_signed_offset_ms"]
-        record("audio_minus_video_ms", worst, 0, 0, worst == 0)
+        if command == "report-bars":
+            if not video:
+                raise ValueError("No video stream for bar measurements.")
+            width, height = video["width"], video["height"]
+            evidence.update(frame_index=0, sample_row=2*(height//8), code_bits=10, sample_columns=[])
+            names = ("white", "yellow", "cyan", "green", "magenta", "red", "blue")
+            for name, (x, values, reference) in zip(names, sample_bars(path, width, height, args.profile == "uhd-hlg")):
+                evidence["sample_columns"].append(x)
+                for component, actual, target in zip(("Y", "Cb", "Cr"), values, reference):
+                    record(f"{name}_{component}", actual, target, 4, abs(actual-target) <= 4)
+        else:
+            offset, _ = measure(path, streams, evidence)
+            evidence["median_offset_ms"] = offset * 1000
+            worst = evidence["worst_signed_offset_ms"]
+            record("audio_minus_video_ms", worst, 0, 0, worst == 0)
         result = "PASS" if all(c["result"] == "PASS" for c in checks) else "FAIL"
     except (OSError, ValueError, KeyError, ZeroDivisionError, subprocess.CalledProcessError) as error:
         checks.append(dict(name="analysis", result="ERROR", detail=str(error)))

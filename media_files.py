@@ -44,6 +44,25 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def sample_bars(path, width, height, hdr):
+    """Sample the first frame in the 10-bit code domain used by the file checks."""
+    strip = subprocess.check_output([
+        "ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(path),
+        "-map", "0:v:0", "-an", "-vf", f"crop=iw:2:0:{height//4}",
+        "-frames:v", "1", "-pix_fmt", "yuv422p10le", "-f", "rawvideo", "pipe:1"])
+    require(len(strip) == 8 * width, "Incomplete decoded bar strip.")
+    words = array.array("H", strip)
+    if sys.byteorder != "little":
+        words.byteswap()
+    expected = ([(721,512,512),(682,176,539),(548,606,176),(509,270,203),
+                 (276,754,821),(237,418,848),(103,848,485)] if hdr else
+                [tuple(v*4 for v in bar) for bar in [(180,128,128),(168,44,136),(145,147,44),
+                 (133,63,52),(63,193,204),(51,109,212),(28,212,120)]])
+    for i, bar in enumerate(expected):
+        x = width//8 + (2*i+1)*(3*width//4)//14
+        yield x, (words[x], words[2*width+x//2], words[3*width+x//2]), bar
+
+
 def verify_file(path, mode, level, rates):
     streams = probe(path, "-show_streams")["streams"]
     videos = [s for s in streams if s["codec_type"] == "video"]
@@ -88,19 +107,7 @@ def verify_file(path, mode, level, rates):
             expected = 940 if n % nominal == 0 else 64
             require(all(abs(v-expected)<=4 for v in pixels[4*n:4*n+4]), f"Flash mismatch at frame {n}.")
     else:
-        # Centers of the seven main bars, above the live panel, in native 10-bit codes.
-        strip = decode(["-map","0:v","-an","-vf",f"crop=iw:2:0:{height//4}",
-                        "-frames:v","1","-pix_fmt","yuv422p10le","-f","rawvideo"])
-        words = array.array("H",strip)
-        if sys.byteorder != "little":
-            words.byteswap()
-        expected = ([(721,512,512),(682,176,539),(548,606,176),(509,270,203),
-                     (276,754,821),(237,418,848),(103,848,485)] if hdr else
-                    [tuple(v*4 for v in bar) for bar in [(180,128,128),(168,44,136),(145,147,44),
-                     (133,63,52),(63,193,204),(51,109,212),(28,212,120)]])
-        for i, bar in enumerate(expected):
-            x = width//8 + (2*i+1)*(3*width//4)//14
-            measured = (words[x], words[2*width+x//2], words[3*width+x//2])
+        for i, (_, measured, bar) in enumerate(sample_bars(path, width, height, hdr)):
             require(all(abs(a-b)<=4 for a,b in zip(measured,bar)), f"Bar {i+1}: {measured}, expected {bar}.")
     total = round(Fraction(count*48000,rate))
     samples = array.array("f",decode(["-map","0:a","-vn","-af",f"atrim=end_sample={total}",

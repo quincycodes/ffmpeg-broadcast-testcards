@@ -55,6 +55,19 @@ A saved loopback capture can replace the MOV. The JSON compares raster, nominal 
 
 Provenance records the report analyzer version, FFmpeg build and selected stream indices when available. A successful timing measurement includes the first and last video PTS, the audio interval and matched event counts per channel. This report is not a full-duration delivery or SDI conformance test.
 
+## Recorded bars report (development)
+
+Generate a new clean bars file first, or skip the export if you already have the recording:
+
+```sh
+python3 testcard.py export fhd bars barre.mov --fps 25 --duration 3
+python3 testcard.py report-bars fhd barre.mov --fps 25
+```
+
+For other recordings select the expected profile and frame rate, for example `python3 testcard.py report-bars uhd-hlg bars.mxf --fps 25`. The JSON uses the same metadata checks and PASS/FAIL/ERROR exit codes as `report-sync`. Separately, it samples the centers of the seven main 75% bars in the first decoded frame. Each Y′, Cb and Cr check lists measured and expected 10-bit codes and the project tolerance (±4 codes); the evidence lists the sampled row and columns. SDR references are the 8-bit project values multiplied by four. HLG uses the 75% HLG reference row.
+
+A metadata pass cannot override a failed pixel check. This spot check does not evaluate every frame, the full pattern, programme loudness or tone content. Use `check-file bars` for waveform checks on project-format PCM exports. Neither development report is part of the v1.5.0 ZIP.
+
 ## Measure audio/video offset (1.4.0)
 
 Use a recording of the **sync** signal with at least three seconds of flashes and tone bursts, not a live card or continuous bars:
@@ -260,6 +273,8 @@ The original Python code, zsh launchers, graph templates, ring artwork and docum
 The bundled Europe/Rome TZif file comes from the IANA time zone database. It supplies Milan daylight-saving rules on all hosts. Refresh it if local time rules change. [IANA time zone database](https://www.iana.org/time-zones)
 
 ## Verification
+
+**Recorded bars report (development).** In a manual macOS run on a 1080p25 SDR MOV with FFmpeg 9.1-tessus, all five metadata checks passed and all 21 sampled Y′/Cb/Cr codes matched exactly (maximum observed error: 0 codes; allowed: ±4). This result covers the sampled centers in frame zero. The [regression test](check_bar_report.py) also alters only yellow Cb in an FHD recording and verifies that the metadata still pass while that component fails.
 
 **Recorded sync report (development).** In a local test of 3.2-second FHD SDR sync MOV exports at 24, 25, 30000/1001, 30, 60000/1001 and 60 fps, all four matched events on each stereo channel measured 0 ms at every rate. This checks generated files, not a physical output. The [QC regression test](check_signal_report.py) also checks that a 1 ms delay on the right channel alone fails the timing check and that an unreadable file returns ERROR rather than a measured FAIL.
 

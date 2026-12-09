@@ -91,3 +91,6 @@ jobs:
       - name: Verify recorded sync QC reports
         if: matrix.profile == 'fhd'
         run: python check_signal_report.py
+
+      - name: Verify decoded bar QC reports
+        run: python check_bar_report.py ${{ matrix.profile }}
