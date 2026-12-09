@@ -26,6 +26,20 @@ with tempfile.TemporaryDirectory() as work:
     yellow = next(c for c in good["checks"] if c["name"] == "yellow_Y")
     assert abs(yellow["measured"] - expected_y) <= 4
     if profile == "fhd":
+        wrong_geometry = Path(work) / "wrong-dar.mov"
+        subprocess.run(["ffmpeg", "-v", "error", "-i", source, "-map", "0", "-c", "copy",
+                        "-aspect", "4:3", wrong_geometry], check=True)
+        wrong = report(wrong_geometry, 1)
+        assert {c["name"] for c in wrong["checks"] if c["result"] != "PASS"} == {
+            "sample_aspect_ratio", "display_aspect_ratio"}, wrong
+
+        # Inspect actual signed PCM codes, independently of generator arithmetic.
+        raw = subprocess.check_output(["ffmpeg", "-v", "error", "-i", source, "-map", "0:a:0",
+                                       "-c:a", "copy", "-f", "s24le", "pipe:1"])
+        for channel in (0, 1):
+            values = [int.from_bytes(raw[i:i+3], "little", signed=True)
+                      for i in range(3*channel, len(raw), 6)]
+            assert (min(values), max(values)) == (-1048576, 1048575)
         damaged = Path(work) / "wrong-chroma.mkv"
         subprocess.run(["ffmpeg", "-v", "error", "-i", source, "-frames:v", "1",
                         "-vf", "geq=lum='lum(X,Y)':cb='cb(X,Y)+16*between(X/W,0.25,0.32)':cr='cr(X,Y)'",

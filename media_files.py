@@ -73,6 +73,8 @@ def verify_file(path, mode, level, rates):
     rate = Fraction(video["avg_frame_rate"])
     require((width, height) in ((1920,1080),(3840,2160)) and rate in map(Fraction,rates.values()),
             "Unexpected raster or frame rate.")
+    require(video.get("sample_aspect_ratio") == "1:1" and video.get("display_aspect_ratio") == "16:9"
+            and video.get("field_order") == "progressive", "Expected square-pixel, progressive 16:9 video.")
     color = tuple(video.get(k) for k in ("color_primaries", "color_transfer", "color_space"))
     hdr = color == ("bt2020", "arib-std-b67", "bt2020nc")
     require((color == ("bt709",)*3 or (hdr and width == 3840)) and (video.get("color_range") == "tv" or (video["codec_name"] == "prores" and video.get("color_range") is None)),
@@ -118,6 +120,15 @@ def verify_file(path, mode, level, rates):
     period = round(48000 * nominal / rate)
     pulse = round(48000/rate)
     amplitude = 10**(-level/20)
+    if level == 18:
+        # Older project exports used nominal -18.00 dBFS. Validate one waveform
+        # throughout; do not silently treat a legacy file as exact R 068 PCM.
+        if samples and max(map(abs, samples)) <= 0.125001:
+            amplitude = 1/8
+            require(min(samples) == -1048576 / 8388608 and max(samples) == 1048575 / 8388608,
+                    "Unexpected EBU R 068 24-bit PCM peak codes.")
+        else:
+            print("Checking legacy nominal -18.00 dBFS waveform (not exact R 068 codes).")
     for i in range(len(samples)//2):
         tone = amplitude*math.sin(2*math.pi*1000*i/48000)
         phase = i % period

@@ -68,8 +68,11 @@ def run_rate(profile, mode, fps, level, retina, work, export=None, stream=None):
     nominal = round(float(fps))
     period = 48048 if "/" in rate else 48000
     pulse = (period + nominal // 2) // nominal
-    amplitude = 10 ** (-level / 20)
+    amplitude = 1/8 if level == 18 else 10 ** (-level / 20)
     tone = f"{amplitude}*sin(2*PI*1000*t)"
+    if level == 18:
+        # R 068 Table 1: the positive 24-bit peak is one code below +1/8.
+        tone = f"min({tone},1048575/8388608)"
     hdr = profile == "uhd-hlg"
     width, height = (1920, 1080) if profile == "fhd" else (3840, 2160)
     raster = f"{width}x{height}"

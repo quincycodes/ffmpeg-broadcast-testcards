@@ -17,7 +17,7 @@ def report_command(argv, profiles, rates, command="report-sync"):
     args = parser.parse_args(argv)
     path = args.file.resolve()
     checks = []
-    provenance = {"analyzer": command, "analyzer_version": "1.0.0"}
+    provenance = {"analyzer": command, "analyzer_version": "1.1.0"}
     evidence = {}
 
     def record(name, measured, expected, tolerance, passed):
@@ -36,11 +36,20 @@ def report_command(argv, profiles, rates, command="report-sync"):
         color = ["bt2020", "arib-std-b67", "bt2020nc"] if args.profile == "uhd-hlg" else ["bt709"] * 3
         for name, measured, expected in (
                 ("raster", [video.get("width"), video.get("height")], raster),
+                ("sample_aspect_ratio", video.get("sample_aspect_ratio"), "1:1"),
+                ("display_aspect_ratio", video.get("display_aspect_ratio"), "16:9"),
+                ("field_order", video.get("field_order"), "progressive"),
+                ("color_range", video.get("color_range"), "tv"),
                 ("color_primaries_transfer_matrix", [video.get(k) for k in
                  ("color_primaries", "color_transfer", "color_space")], color),
                 ("audio_sample_rate_hz", audio.get("sample_rate"), "48000"),
                 ("audio_channels", audio.get("channels"), 2)):
             record(name, measured, expected, "exact", measured == expected)
+        if args.profile == "uhd-hlg":
+            fmt = video.get("pix_fmt")
+            depth_ok = fmt in ("yuv420p10le", "yuv422p10le", "yuv444p10le")
+            record("decoded_pixel_format", fmt, ["yuv420p10le", "yuv422p10le", "yuv444p10le"],
+                   "one of", depth_ok)
         rate = video.get("r_frame_rate")
         try:
             rate_ok = abs(Fraction(rate or "0") - Fraction(rates[args.fps])) <= Fraction(1,100)
@@ -52,6 +61,8 @@ def report_command(argv, profiles, rates, command="report-sync"):
                 raise ValueError("No video stream for bar measurements.")
             width, height = video["width"], video["height"]
             evidence.update(frame_index=0, sample_row=2*(height//8), code_bits=10, sample_columns=[])
+            evidence["bar_reference"] = ("ITU-R BT.2111-3 HLG narrow, 75%" if args.profile == "uhd-hlg"
+                                         else "FFmpeg smptehdbars 8-bit x4, not native RP 219 10-bit")
             names = ("white", "yellow", "cyan", "green", "magenta", "red", "blue")
             for name, (x, values, reference) in zip(names, sample_bars(path, width, height, args.profile == "uhd-hlg")):
                 evidence["sample_columns"].append(x)
