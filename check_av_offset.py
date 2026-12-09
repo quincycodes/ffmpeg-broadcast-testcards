@@ -8,7 +8,7 @@ cli = [sys.executable, "testcard.py"]
 with tempfile.TemporaryDirectory() as work:
     source = Path(work) / "sync.mov"
     subprocess.run(cli + ["export", "fhd", "sync", source, "--duration", "3.2"], check=True)
-    for delay, stream, text in ((0, "a", "aligned within 2 ms"), (0.040, "a", "lags video by 40 ms"),
+    for delay, stream, text in ((0, "a", "offsets are 0 ms"), (0.040, "a", "lags video by 40 ms"),
                                 (0.080, "v", "leads video by 80 ms")):
         capture = Path(work) / f"{delay}.mkv"
         subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", source,

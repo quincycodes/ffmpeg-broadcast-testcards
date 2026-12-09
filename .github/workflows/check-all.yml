@@ -87,3 +87,7 @@ jobs:
       - name: Measure known sync offsets
         if: matrix.profile == 'fhd'
         run: python check_av_offset.py
+
+      - name: Verify recorded sync QC reports
+        if: matrix.profile == 'fhd'
+        run: python check_signal_report.py

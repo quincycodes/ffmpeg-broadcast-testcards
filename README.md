@@ -4,6 +4,21 @@
 
 Generate and check Full HD SDR, UHD SDR and native 10-bit UHD HDR HLG signals using a single Python command on macOS, Linux or Windows. All three profiles are progressive, 16:9, with square pixels and stereo audio at 48 kHz.
 
+## Broadcast references and acceptance criteria
+
+A PASS applies to the selected signal, measurement interval and checks listed by the command. For delivery acceptance, identify the measurement point (source file, decoded contribution feed or emission output) and use the receiving broadcaster’s specification.
+
+| Signal | Reference | What the project verifies |
+|---|---|---|
+| A/V timing | [EBU R 037 (2007)](https://tech.ebu.ch/docs/r/r037.pdf) | In `sync` mode, a one-frame peak-white flash and simultaneous 1 kHz stereo burst mark the same event. The analyzer measures **audio onset minus video onset** on the recording’s presentation timeline: positive = audio late. |
+| Audio alignment | [EBU R 068](https://tech.ebu.ch/publications/r068) | Select `ebu` for a −18 dBFS alignment tone. The −20 dBFS option is a separate setting. Neither tone level nor the live sample-peak meters measure programme loudness or maximum true peak under [EBU R 128](https://tech.ebu.ch/publications/r128). |
+| SDR bars | [SMPTE RP 219, Figure 2](https://pub.smpte.org/latest/rp219/Rp219-2002.pdf) | The SDR checker samples the seven main bars and the gray side fields against the FFmpeg reference. It does not test bar-edge rise/fall times or every requirement of RP 219. |
+| UHD HLG bars | [ITU-R BT.2111-3](https://www.itu.int/rec/R-REC-BT.2111-3-202505-I/en) | The HLG source checker samples 10-bit patches and checks the ramp in signal code values. It does not measure a display’s light output. |
+
+**Which timing limit applies?** With the sign convention above, R 037 recommends −5 to +15 ms at each production stage and −40 to +60 ms overall at an output intended for emission. The project’s recorded-sync report instead uses **zero tolerance on measured A/V offset** to test a deliberately coincident reference signal. The source target is **0 ms**. In a local 1080p25 MOV test the analyzer measured 0 ms; deliberately delaying both audio channels by 480 samples at 48 kHz produced +10 ms. That injected delay fails the project test but lies within the R 037 per-stage range. The report does not apply the emission limits automatically.
+
+The Milan clock on the live card shows civil time, not [SMPTE ST 12-1 timecode](https://pub.smpte.org/pub/st12-1/st0012-1-2014.pdf) or a shared timing reference. Matching flashes and tones verifies relative timing, not genlock, absolute latency or SDI performance.
+
 ## Video samples
 
 [![Live SDR test card with Milan clock, rotating ring, stereo indicators and sync sweep](assets/live-preview.jpg)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p25.mp4)
@@ -21,6 +36,25 @@ The samples show the live card at each supported frame rate, starting at 12:00:0
 
 Integer-rate samples last 10 seconds. At 30000/1001 and 60000/1001 fps, the clips contain 300 and 600 complete frames respectively and last 10.01 seconds.
 
+## Recorded sync report (development)
+
+This command is in the development checkout, not the v1.5.0 ZIP. From the project directory, create a new sync file and analyze it against the **expected** profile and rate:
+
+```sh
+python3 testcard.py export fhd sync qc-sync.mov --fps 25 --duration 4
+python3 testcard.py report-sync fhd qc-sync.mov --fps 25 > qc-sync.json
+```
+
+A saved loopback capture can replace the MOV. The JSON compares raster, nominal frame rate (±0.01 fps), color tags, sample rate and channel count, then measures flash/tone offset (0 ms tolerance). The signed offset with the greatest absolute value determines the timing result, before display rounding. Every matched pair on both channels must measure zero; the median is reported separately. The detector resolves tone onset in 48-sample (1 ms) blocks, so a measured zero is not proof of sample-exact or physical synchronization. Color tags are metadata, not decoded pixel measurements. See [A/V offset](#measure-audiovideo-offset-140) for the observation window and ambiguity of the repeating pattern.
+
+| Overall result | Exit | Interpretation |
+|---|---:|---|
+| PASS | 0 | All reported checks passed. |
+| FAIL | 1 | Analysis completed; at least one measured value is outside its expected range. |
+| ERROR | 2 | Analysis could not complete. Inspect the error and any preceding checks; do not interpret a missing measurement as zero offset. |
+
+Provenance records the report analyzer version, FFmpeg build and selected stream indices when available. A successful timing measurement includes the first and last video PTS, the audio interval and matched event counts per channel. This report is not a full-duration delivery or SDI conformance test.
+
 ## Measure audio/video offset (1.4.0)
 
 Use a recording of the **sync** signal with at least three seconds of flashes and tone bursts, not a live card or continuous bars:
@@ -32,7 +66,7 @@ python3 testcard.py loopback udp --save received-sync
 python3 testcard.py av-offset received-sync/udp.mkv
 ```
 
-The analyzer examines up to about five seconds from the first video and 48 kHz stereo audio streams. It detects single-frame white flashes on black and one-frame 1 kHz bursts independently, compares their presentation times, and reports the median offset in milliseconds and video frames. Positive means audio lags video; negative means audio leads. Within 2 ms it reports alignment. A nonzero measured delay is a valid result, not a command failure. Missing, ambiguous or inconsistent event pairs return a nonzero status.
+The analyzer examines up to about five seconds from the first video and 48 kHz stereo audio streams. It detects single-frame white flashes on black and one-frame 1 kHz bursts independently, compares their presentation times, and reports the median offset in milliseconds and video frames. Positive means audio lags video; negative means audio leads. In this development checkout it reports alignment only when all matched offsets measure zero; the released v1.5.0 CLI uses a ±2 ms median window. A nonzero measured delay is a valid result, not a command failure. Missing, ambiguous or inconsistent event pairs return a nonzero status.
 
 Flashes repeat about once per second: this measures **relative phase**, assuming the actual offset is less than half the repeat period. A whole-period delay is indistinguishable from alignment. This does not measure end-to-end transport latency or physical display/speaker delay.
 
@@ -226,6 +260,8 @@ The original Python code, zsh launchers, graph templates, ring artwork and docum
 The bundled Europe/Rome TZif file comes from the IANA time zone database. It supplies Milan daylight-saving rules on all hosts. Refresh it if local time rules change. [IANA time zone database](https://www.iana.org/time-zones)
 
 ## Verification
+
+**Recorded sync report (development).** In a local test of 3.2-second FHD SDR sync MOV exports at 24, 25, 30000/1001, 30, 60000/1001 and 60 fps, all four matched events on each stereo channel measured 0 ms at every rate. This checks generated files, not a physical output. The [QC regression test](check_signal_report.py) also checks that a 1 ms delay on the right channel alone fails the timing check and that an unreadable file returns ERROR rather than a measured FAIL.
 
 **YouTube Live — manual ingest test, 9 December 2026.** With the optional preset at 1920×1080p30 (16:9), BT.709 SDR and 48 kHz stereo, the operator reported smooth playback and “Excellent” stream health after more than five minutes, with no repeat of the earlier low-bitrate warning. In a separate local RTMP test with static bars, the receiver measured 6800.5 kb/s of video payload (rounded) in each of twelve consecutive ten-second windows, with a keyframe every two seconds. This bitrate was measured at the local receiver, not by YouTube.
 
