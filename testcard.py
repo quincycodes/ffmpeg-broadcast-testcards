@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
 RATES = {"24": "24", "25": "25", "29.97": "30000/1001", "30": "30",
-         "59.94": "60000/1001", "60": "60"}
+         "50": "50", "59.94": "60000/1001", "60": "60"}
 PROFILES = ("fhd", "uhd", "uhd-hlg")
 
 

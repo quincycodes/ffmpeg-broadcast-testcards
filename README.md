@@ -23,7 +23,9 @@ The Milan clock on the live card shows civil time, not [SMPTE ST 12-1 timecode](
 
 [![Live SDR test card with Milan clock, rotating ring, stereo indicators and sync sweep](assets/live-preview.jpg)](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p25.mp4)
 
-The samples show the live card at each supported frame rate, starting at 12:00:00 Milan time (CET). Watch the white sweep cross the yellow marks as the 1 kHz beep alternates between the right and left channels. These historical v1.0.1 examples use the older nominal −18.00 dBFS source. To generate the current alignment signal, select the profile explicitly, for example `python3 testcard.py fhd live 25 ebu`. Each MP4 uses H.264 BT.709 SDR video and 48 kHz AAC stereo audio.
+The samples show the live card at each supported frame rate, starting at 12:00:00 Milan time (CET). Watch the white sweep cross the yellow marks as the 1 kHz beep alternates between the right and left channels. Each MP4 uses H.264 BT.709 SDR video and 48 kHz AAC stereo audio.
+
+**New in 1.7.0 — 50 Hz (PAL regions).** The 1080p50 and 2160p50 samples contain 500 progressive frames in 10 seconds. They use the current EBU R 068 source level (−18.06 dBFS before AAC encoding). The other samples come from v1.0.1 and use the earlier −18.00 dBFS source.
 
 | Frame rate | Full HD (1920×1080) | 4K UHD (3840×2160) |
 |---|---|---|
@@ -31,10 +33,18 @@ The samples show the live card at each supported frame rate, starting at 12:00:0
 | 25 fps | [1080p25 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p25.mp4) | [2160p25 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p25.mp4) |
 | 29.97 fps | [1080p29.97 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p29.97.mp4) | [2160p29.97 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p29.97.mp4) |
 | 30 fps | [1080p30 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p30.mp4) | [2160p30 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p30.mp4) |
+| 50 fps | [1080p50 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.7.0/live-1080p50.mp4) | [2160p50 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.7.0/live-2160p50.mp4) |
 | 59.94 fps | [1080p59.94 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p59.94.mp4) | [2160p59.94 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p59.94.mp4) |
 | 60 fps | [1080p60 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-1080p60.mp4) | [2160p60 MP4](https://github.com/quincycodes/ffmpeg-broadcast-testcards/releases/download/v1.0.1/live-2160p60.mp4) |
 
 Integer-rate samples last 10 seconds. At 30000/1001 and 60000/1001 fps, the clips contain 300 and 600 complete frames respectively and last 10.01 seconds.
+
+To preview the 50p cards with the same audio level, run either command from the project directory. Press **q** to close the preview.
+
+```sh
+python3 testcard.py fhd live 50 ebu
+python3 testcard.py uhd live 50 ebu
+```
 
 ## Recorded sync report (1.6.0)
 
@@ -132,7 +142,7 @@ python3 testcard.py stream uhd bars 'udp://127.0.0.1:5000?pkt_size=1316' --fps 3
 python3 testcard.py stream fhd sync 'rtmp://127.0.0.1:1935/live/test' --duration 10
 ```
 
-For manual streaming, start your receiving application or RTMP ingest server first. Replace the example host, port and path with your destination. Stop an open-ended stream with Ctrl+C. The default alignment level is −18 dBFS; `--level 20` selects −20 dBFS. All six project frame rates are available.
+For manual streaming, start your receiving application or RTMP ingest server first. Replace the example host, port and path with your destination. Stop an open-ended stream with Ctrl+C. The default alignment level is −18 dBFS; `--level 20` selects −20 dBFS. All seven project frame rates are available.
 
 | Transport | Container and signal | Receiver |
 |---|---|---|
@@ -168,7 +178,7 @@ Without `--youtube`, the existing CRF settings remain unchanged. RTMPS requires 
 
 ## Export MOV and MXF
 
-Version 1.1 adds file export and decoded-file checks for all three profiles, all six frame rates and the `live`, `bars` and `sync` signals. From the extracted folder:
+File export and decoded-file checks support all three profiles, all seven frame rates and the `live`, `bars` and `sync` signals. From the extracted folder:
 
 ```sh
 python3 testcard.py export fhd sync flash.mov --fps 25 --duration 10
@@ -228,7 +238,7 @@ Press **q** to close playback. Run the launcher with **--help** for syntax. To u
 
 ## Frame rates and levels
 
-Both resolutions support **24, 25, 29.97, 30, 59.94 and 60 fps**. The default is 25. The two fractional rates use 30000/1001 and 60000/1001. Beeps start on video frame boundaries every 30 or 60 frames at those rates (1.001 seconds), and every second at integer rates. The clock shows civil time in Milan, including CET/CEST. The sync events follow elapsed video time.
+All three profiles support **24, 25, 29.97, 30, 50, 59.94 and 60 fps**. The default is 25. The two fractional rates use 30000/1001 and 60000/1001. Beeps start on video frame boundaries every 30 or 60 frames at those rates (1.001 seconds), and every second at integer rates. The clock shows civil time in Milan, including CET/CEST. The sync events follow elapsed video time.
 
 The optional final argument selects the digital peak level: `ebu` for −18 dBFS or `20` for −20 dBFS. Live defaults to −20 dBFS. Bars, sync and check default to −18 dBFS. FFplay starts at 30% listening volume.
 
@@ -243,7 +253,7 @@ The optional final argument selects the digital peak level: `ebu` for −18 dBFS
 
 For each SDR frame rate the checker compares the 8-bit Y/Cb/Cr values of the seven main 75% bars and both gray side fields with the FFmpeg pattern reference. It checks flash placement, black and white luma (16 and 235), both audio waveforms, pulse duration and silence between pulses. At 25 fps the flash lasts 40 ms, or 1,920 samples per channel. At fractional rates the audio duration is rounded to the nearest sample.
 
-A successful all-rate run ends with `Summary: 6 passed, 0 failed.` If one rate fails, the script continues with the remaining rates, reports failures and exits with status 1. These measurements cover the generated digital signal. Measuring display/speaker latency or an encoder/decoder chain requires a capture or measurement at that output.
+A successful all-rate run ends with `Summary: 7 passed, 0 failed.` If one rate fails, the script continues with the remaining rates, reports failures and exits with status 1. These measurements cover the generated digital signal. Measuring display/speaker latency or an encoder/decoder chain requires a capture or measurement at that output.
 
 The `ebu` audio profile uses the −18 dBFS alignment level specified in [EBU R 068](https://tech.ebu.ch/publications/r068). The reference to EBU R 037 applies specifically to `sync` mode, which pairs a one-frame white flash with a simultaneous 1 kHz tone of the same duration to check relative audio/video timing. [EBU R 037](https://tech.ebu.ch/publications/r037)
 
@@ -262,7 +272,7 @@ The source uses progressive 3840×2160, square pixels, planar little-endian 10-b
 
 Neutral black is Y′ 64, 75% HLG white is 721 and nominal peak white is 940, with Cb and Cr centered at 512. The live overlay uses 75% HLG as its graphics white for text, the ring and the LED scale. The full-field sync flash uses peak white (940) for one frame. These numbers specify signal codes. Display luminance depends on the receiver, its HLG mapping and viewing settings.
 
-At each rate, `check` verifies the generated raster, pixel format, frame rate and color tags, samples both rows of color bars and the other reference patches, checks a complete horizontal line through the ramp, and tests flash timing, stereo audio and silence. A successful `check all` ends with **6 passed, 0 failed**.
+At each rate, `check` verifies the generated raster, pixel format, frame rate and color tags, samples both rows of color bars and the other reference patches, checks a complete horizontal line through the ramp, and tests flash timing, stereo audio and silence. A successful `check all` ends with **7 passed, 0 failed**.
 
 FFplay provides an operational preview. On an SDR or unverified display path, use the numerical checks for signal verification. Retina mode scales the preview to 2560×1440. Assessing actual HDR brightness requires an HLG-capable display and a verified HDR playback path.
 
@@ -273,6 +283,8 @@ The original Python code, zsh launchers, graph templates, ring artwork and docum
 The bundled Europe/Rome TZif file comes from the IANA time zone database. It supplies Milan daylight-saving rules on all hosts. Refresh it if local time rules change. [IANA time zone database](https://www.iana.org/time-zones)
 
 ## Verification
+
+**50p (1.7.0).** Both downloadable MP4s were decoded locally. Each contained 500 progressive frames spaced 20 ms apart, with the 1 kHz beeps alternating between right and left each second. The [sync regression test](check_signal_report.py) separately checks 3.2-second 1080p50 and 2160p50 MOV exports for 160 frames and four flash/tone pairs per channel at 0 ms measured offset.
 
 **Recorded bars report (1.6.0).** In a manual macOS run on a 1080p25 SDR MOV with FFmpeg 9.1-tessus, all five metadata checks passed and all 21 sampled Y′/Cb/Cr codes matched exactly (maximum observed error: 0 codes; allowed: ±4). This result covers the sampled centers in frame zero. The [regression test](check_bar_report.py) also alters only yellow Cb in an FHD recording and verifies that the metadata still pass while that component fails.
 

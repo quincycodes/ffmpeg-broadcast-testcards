@@ -8,8 +8,8 @@ import tempfile
 cli = [sys.executable, "testcard.py"]
 
 
-def report(path, profile, expected_status, code):
-    run = subprocess.run(cli + ["report-sync", profile, path], capture_output=True, text=True)
+def report(path, profile, expected_status, code, *options):
+    run = subprocess.run(cli + ["report-sync", profile, path, *options], capture_output=True, text=True)
     data = json.loads(run.stdout)
     assert (data["result"], run.returncode) == (expected_status, code), data
     return data
@@ -47,4 +47,14 @@ with tempfile.TemporaryDirectory() as work:
     invalid.write_bytes(b"not a video")
     broken = report(invalid, "fhd", "ERROR", 2)
     assert broken["checks"][-1]["result"] == "ERROR" and not broken["evidence"]
-print("PASS: aligned recording, wrong raster, late audio and unreadable signal")
+
+    # At 50p the frame count doubles from 25p while the one-second flash cadence stays fixed.
+    for profile in ("fhd", "uhd"):
+        path = Path(work) / f"{profile}-50p.mov"
+        subprocess.run(cli + ["export", profile, "sync", path, "--fps", "50",
+                              "--duration", "3.2"], check=True)
+        evidence = report(path, profile, "PASS", 0, "--fps", "50")["evidence"]
+        assert evidence["video_frames"] == 160
+        assert evidence["matched_pairs_per_channel"] == [4, 4]
+        assert evidence["worst_signed_offset_ms"] == 0
+print("PASS: aligned recording, wrong raster, late audio, unreadable signal and 1080p50/2160p50 sync")

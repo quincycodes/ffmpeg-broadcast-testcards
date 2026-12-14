@@ -54,7 +54,7 @@ jobs:
           ffmpeg -version
           ffprobe -version
 
-      - name: Check all six frame rates
+      - name: Check all seven frame rates
         run: python testcard.py ${{ matrix.profile }} check all
 
       - name: Verify decoded sync files
